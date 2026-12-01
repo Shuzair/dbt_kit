@@ -1,0 +1,28 @@
+version: 2
+
+# A unit test runs a model on rows written here instead of on the data, and compares the
+# result with the rows expected. It is used where the demo data cannot show a case.
+unit_tests:
+  - name: a_purchase_of_two_products_gives_two_rows
+    description: >
+      Every purchase in the demo data holds one product, so this test supplies a purchase of
+      two: three workbooks and one course, with a discount on the purchase. It has to give two
+      rows, each worth its own quantity times its price, with no part of the discount in
+      either. A second purchase, not paid, checks that each product gets the day and the paid
+      flag of its own purchase.
+    model: kit__products_sold
+    given:
+      - input: ref('stg_kit__purchase_products')
+        rows:
+          - {purchase_id: 1, line_id: line-1, product_id: workbook, product_name: Workbook, quantity: 3, unit_price: 19.00}
+          - {purchase_id: 1, line_id: line-2, product_id: course, product_name: Course, quantity: 1, unit_price: 49.00}
+          - {purchase_id: 2, line_id: line-1, product_id: course, product_name: Course, quantity: 1, unit_price: 49.00}
+      - input: ref('kit__sales')
+        rows:
+          - {purchase_id: 1, purchased_date: '2026-01-05', is_paid: true, currency: USD, subtotal: 106.00, discount: 10.00, tax: 0.00, total: 96.00}
+          - {purchase_id: 2, purchased_date: '2026-01-09', is_paid: false, currency: USD, subtotal: 49.00, discount: 0.00, tax: 0.00, total: 49.00}
+    expect:
+      rows:
+        - {purchase_id: 1, line_id: line-1, product_id: workbook, quantity: 3, unit_price: 19.00, list_amount: 57.00, purchased_date: '2026-01-05', is_paid: true, currency: USD}
+        - {purchase_id: 1, line_id: line-2, product_id: course, quantity: 1, unit_price: 49.00, list_amount: 49.00, purchased_date: '2026-01-05', is_paid: true, currency: USD}
+        - {purchase_id: 2, line_id: line-1, product_id: course, quantity: 1, unit_price: 49.00, list_amount: 49.00, purchased_date: '2026-01-09', is_paid: false, currency: USD}

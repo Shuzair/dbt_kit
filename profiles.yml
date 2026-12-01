@@ -1,0 +1,22 @@
+# Two databases, kept apart on purpose.
+#   demo: made-up data from seeds/. This is the default, so `dbt build` works for anyone.
+#   live: a real Kit account, loaded by extract/kit_extract.py. Use `dbt build --target live`.
+# Both are local DuckDB files and are ignored by git. There are no secrets in this file.
+#
+# TimeZone is set to UTC so the snapshot dates its history in UTC, like every other time
+# in the models, and not in the time zone of the computer that happens to run it.
+dbt_kit:
+  target: demo
+  outputs:
+    demo:
+      type: duckdb
+      path: kit_demo.duckdb
+      threads: 1
+      settings:
+        TimeZone: UTC
+    live:
+      type: duckdb
+      path: kit.duckdb
+      threads: 1
+      settings:
+        TimeZone: UTC

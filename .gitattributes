@@ -1,0 +1,2 @@
+# Text files keep Unix line endings on every system, so a clone holds the same bytes everywhere.
+* text=auto eol=lf

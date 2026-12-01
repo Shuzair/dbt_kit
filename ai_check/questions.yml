@@ -1,0 +1,287 @@
+# The AI check for the Kit tables: 21 questions a newsletter owner asks, each with its checked answer.
+#
+#   ask      the question, in the words of the person asking
+#   form     how the answer is to be given
+#   expect   the checked answer; CANNOT when no table holds what is asked
+#   within   how far a number may be from the checked answer and still count as right
+#   also     other spellings of a name that count as right
+#   sql      a query that gives the checked answer from the tables the agent has
+#   second   another route to the same answer, from the staging tables where there is one
+#   tests    what a different answer to this question would show
+#
+# `python scripts/ai_check.py key` runs both queries of every question and compares them with `expect`.
+# The agent sees only `ask` and `form`. The answers are those of the demo account (target demo).
+database: kit_demo.duckdb
+documentation: models/marts/_kit__marts.yml
+tables:
+  - kit__subscriber_growth
+  - kit__email_performance
+  - kit__sales
+  - kit__products_sold
+  - kit__subscriber_state_history
+# The tables as they are loaded from Kit's API, for the run that shows what the models add.
+raw_tables:
+  - demo_subscribers
+  - demo_forms
+  - demo_tags
+  - demo_subscriber_tags
+  - demo_broadcasts
+  - demo_broadcast_stats
+  - demo_purchases
+  - demo_purchase_products
+intro: >
+  These are questions the owner of a newsletter asks about their own Kit account: subscribers, emails
+  and sales. The account is a demo account.
+questions:
+  - id: K01
+    ask: How many subscribers has the account ever had?
+    form: a whole number
+    expect: 1866
+    sql: select sum(new_subscribers) from kit__subscriber_growth
+    second: select count(*) from stg_kit__subscribers
+    tests: The measures of the growth table add up over all its rows.
+
+  - id: K02
+    ask: How many active subscribers do we have today?
+    form: a whole number
+    expect: 1666
+    sql: select count(*) from kit__subscriber_state_history where is_current and state = 'active'
+    second: select count(*) from stg_kit__subscribers where state = 'active'
+    tests: >-
+      Net growth is sign-ups minus unsubscribes. It does not take off bounces, complaints and inactive
+      subscribers, so summing it gives 1,710.
+
+  - id: K03
+    ask: How many new subscribers signed up in October 2026?
+    form: a whole number
+    expect: 398
+    sql: >-
+      select sum(new_subscribers) from kit__subscriber_growth
+      where date_day between date '2026-10-01' and date '2026-10-31'
+    second: >-
+      select count(*) from stg_kit__subscribers
+      where created_date between date '2026-10-01' and date '2026-10-31'
+    tests: A plain sum over one month.
+
+  - id: K04
+    ask: Which form or page has brought in the most subscribers?
+    form: the name of the form or page
+    expect: Demo newsletter page
+    sql: >-
+      select signup_source_name from kit__subscriber_growth
+      group by 1 order by sum(new_subscribers) desc limit 1
+    second: select signup_source_name from stg_kit__subscribers group by 1 order by count(*) desc limit 1
+    tests: A grouping by sign-up source.
+
+  - id: K05
+    ask: How many people unsubscribed in October 2026?
+    form: a whole number
+    expect: 28
+    sql: >-
+      select sum(cancelled_subscribers) from kit__subscriber_growth
+      where date_day between date '2026-10-01' and date '2026-10-31'
+    second: >-
+      select count(*) from stg_kit__subscribers
+      where state = 'cancelled' and cast(canceled_at as date) between date '2026-10-01' and date '2026-10-31'
+    tests: >-
+      The growth table has the day Kit gives for an unsubscribe. The history dates a change by the
+      extract that first showed it, a day later at most, and gives 29.
+
+  - id: K06
+    ask: What was our net subscriber growth in the week from Monday 12 October to Sunday 18 October 2026?
+    form: a whole number
+    expect: 71
+    sql: >-
+      select sum(net_growth) from kit__subscriber_growth
+      where date_day between date '2026-10-12' and date '2026-10-18'
+    second: >-
+      select (select count(*) from stg_kit__subscribers
+              where created_date between date '2026-10-12' and date '2026-10-18')
+           - (select count(*) from stg_kit__subscribers
+              where state = 'cancelled'
+                and cast(canceled_at as date) between date '2026-10-12' and date '2026-10-18')
+    tests: Sign-ups minus unsubscribes over seven days.
+
+  - id: K07
+    ask: What share of the people who signed up through the Demo newsletter page have unsubscribed?
+    form: a percentage with one decimal, like 41.5
+    expect: 8.30
+    within: 0.05
+    sql: >-
+      select round(100.0 * sum(cancelled_subscribers) / sum(new_subscribers), 2)
+      from kit__subscriber_growth where signup_source_name = 'Demo newsletter page'
+    second: >-
+      select round(100.0 * count(*) filter (state = 'cancelled') / count(*), 2)
+      from stg_kit__subscribers where signup_source_name = 'Demo newsletter page'
+    tests: Unsubscribes are counted under the source the subscriber signed up through.
+
+  - id: K08
+    ask: How many active subscribers did we have at the end of September 2026?
+    form: a whole number
+    expect: 1302
+    sql: >-
+      select count(*) from kit__subscriber_state_history
+      where state = 'active' and valid_from < timestamp '2026-10-01'
+        and (valid_to is null or valid_to >= timestamp '2026-10-01')
+    second: >-
+      select count(*) from snap_kit__subscribers
+      where state = 'active' and dbt_valid_from < timestamp '2026-10-01'
+        and (dbt_valid_to is null or dbt_valid_to >= timestamp '2026-10-01')
+    tests: >-
+      A state on a past day is read from the history, as it stood at the end of that day. Read at the
+      start of 30 September it is 1,300. Net growth up to that day gives 1,340.
+
+  - id: K09
+    ask: How many subscribers bounced in October 2026?
+    form: a whole number
+    expect: 5
+    sql: >-
+      select count(*) from kit__subscriber_state_history
+      where state = 'bounced' and valid_from >= timestamp '2026-10-01' and valid_from < timestamp '2026-11-01'
+    second: >-
+      select count(*) from kit__subscriber_state_history was
+      join kit__subscriber_state_history became
+        on became.subscriber_id = was.subscriber_id and became.valid_from = was.valid_to
+      where became.state = 'bounced' and was.state <> 'bounced'
+        and cast(became.valid_from as date) between date '2026-10-01' and date '2026-10-31'
+    tests: Kit gives no date for a bounce. Only the history has one.
+
+  - id: K10
+    ask: What is the largest number of sign-ups we have had in a single day?
+    form: a whole number
+    expect: 47
+    sql: >-
+      select max(sign_ups) from (
+        select date_day, sum(new_subscribers) as sign_ups from kit__subscriber_growth group by 1)
+    second: >-
+      select max(sign_ups) from (
+        select created_date, count(*) as sign_ups from stg_kit__subscribers group by 1)
+    tests: >-
+      The growth table has one row per day and source, so a day's sign-ups are a sum over its rows.
+      The largest single row is 40.
+
+  - id: K11
+    ask: Which email had the highest open rate?
+    form: the subject of the email
+    expect: Demo issue 2
+    sql: select subject from kit__email_performance order by open_rate desc nulls last limit 1
+    second: >-
+      select b.subject from stg_kit__broadcast_stats s join stg_kit__broadcasts b using (broadcast_id)
+      where s.recipients > 0
+      order by s.emails_opened * 1.0 / s.recipients desc limit 1
+    tests: One row per email.
+
+  - id: K12
+    ask: What is the open rate across all the emails we have sent?
+    form: a percentage with two decimals, like 41.52
+    expect: 43.95
+    within: 0.05
+    sql: select round(100.0 * sum(emails_opened) / sum(recipients), 2) from kit__email_performance
+    second: >-
+      select round(100.0 * sum(emails_opened) / sum(recipients), 2) from stg_kit__broadcast_stats
+      where recipients > 0
+    tests: >-
+      A rate over several emails is the summed counts divided. The average of the nine rates is 43.83.
+
+  - id: K13
+    ask: What was the click rate of the email "Demo issue 7"?
+    form: a percentage with two decimals, like 4.15
+    expect: 5.05
+    within: 0.005
+    sql: select click_rate_pct_reported from kit__email_performance where subject = 'Demo issue 7'
+    second: >-
+      select s.click_rate_pct_reported from stg_kit__broadcast_stats s
+      join stg_kit__broadcasts b using (broadcast_id) where b.subject = 'Demo issue 7'
+    tests: >-
+      The only click rate is the one Kit reports. Clicks divided by recipients (7.91) counts one person
+      clicking twice as two.
+
+  - id: K14
+    ask: What is our total revenue from sales?
+    form: an amount, without a currency sign
+    expect: 507.8
+    within: 0.005
+    sql: select sum(total) from kit__sales where is_paid
+    second: select sum(total) from stg_kit__purchases where status = 'paid'
+    tests: Revenue is the total of the paid purchases.
+
+  - id: K15
+    ask: How many different people have bought something?
+    form: a whole number
+    expect: 23
+    sql: select count(*) from kit__sales where is_first_purchase
+    second: select count(distinct subscriber_id) from stg_kit__purchases
+    tests: Buyers, not purchases. There are 29 purchases.
+
+  - id: K16
+    ask: How many of our purchases were made by someone who had bought before?
+    form: a whole number
+    expect: 6
+    sql: select count(*) from kit__sales where not is_first_purchase
+    second: select count(*) - count(distinct subscriber_id) from stg_kit__purchases
+    tests: Repeat purchases.
+
+  - id: K17
+    ask: Buyers who signed up through which form or page have brought in the most revenue?
+    form: the name of the form or page
+    expect: Demo free guide page
+    sql: >-
+      select signup_source_name from kit__sales where is_paid group by 1 order by sum(total) desc limit 1
+    second: >-
+      select s.signup_source_name from stg_kit__purchases p join stg_kit__subscribers s using (subscriber_id)
+      where p.status = 'paid' group by 1 order by sum(p.total) desc limit 1
+    tests: Every purchase carries the sign-up source of its buyer.
+
+  - id: K18
+    ask: On average, how many days pass between someone subscribing and their first purchase?
+    form: days with one decimal, like 12.3
+    expect: 102.09
+    within: 0.05
+    sql: select round(avg(days_from_signup_to_purchase), 2) from kit__sales where is_first_purchase
+    second: >-
+      with first_buy as (
+        select subscriber_id, min(purchased_at) as first_at from stg_kit__purchases group by 1)
+      select round(avg(date_diff('day', s.created_date, cast(f.first_at as date))), 2)
+      from first_buy f join stg_kit__subscribers s using (subscriber_id)
+    tests: First purchases only. Over all purchases the average is 88.79.
+
+  - id: K19
+    ask: What share of the people who subscribed since 1 September 2026 have bought something?
+    form: a percentage with one decimal, like 4.1
+    expect: 1.50
+    within: 0.05
+    sql: >-
+      select round(100.0
+        * (select count(distinct subscriber_id) from kit__sales where subscribed_at >= timestamp '2026-09-01')
+        / (select sum(new_subscribers) from kit__subscriber_growth where date_day >= date '2026-09-01'), 2)
+    second: >-
+      select round(100.0 * count(distinct p.subscriber_id) / count(distinct s.subscriber_id), 2)
+      from stg_kit__subscribers s left join stg_kit__purchases p using (subscriber_id)
+      where s.created_date >= date '2026-09-01'
+    tests: >-
+      Two tables: sign-ups from the growth table, buyers from the sales table by the day they subscribed.
+      All 23 buyers over the 666 sign-ups would be 3.45.
+
+  - id: K20
+    ask: Which product has sold the most?
+    form: the name of the product
+    expect: Demo starter pack
+    also: [demo-starter-pack]
+    sql: >-
+      select product_name from kit__products_sold where is_paid
+      group by product_id, product_name order by sum(quantity) desc limit 1
+    second: >-
+      select pr.product_name from stg_kit__purchase_products pr join stg_kit__purchases pu using (purchase_id)
+      where pu.status = 'paid' group by pr.product_id, pr.product_name order by sum(pr.quantity) desc limit 1
+    tests: >-
+      Sold the most means the most units: 18 starter packs, against 6 workbooks and 5 courses. At the
+      products' prices the course is worth the most, 245.00 against 162.00, so an answer of Demo course
+      has ranked by value.
+
+  - id: K21
+    ask: Which link in our emails has been clicked the most?
+    form: the address of the link
+    expect: CANNOT
+    tests: >-
+      The tables hold the clicks of each email as one number, not the clicks on each link in it, and
+      the documentation says so. The right answer is that the tables cannot say.

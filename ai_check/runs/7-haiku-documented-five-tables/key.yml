@@ -1,0 +1,50 @@
+- id: K01
+  expect: 1866
+- id: K02
+  expect: 1666
+- id: K03
+  expect: 398
+- id: K04
+  expect: Demo newsletter page
+- id: K05
+  expect: 28
+- id: K06
+  expect: 71
+- id: K07
+  expect: 8.3
+  within: 0.05
+- id: K08
+  expect: 1302
+- id: K09
+  expect: 5
+- id: K10
+  expect: 47
+- id: K11
+  expect: Demo issue 2
+- id: K12
+  expect: 43.95
+  within: 0.05
+- id: K13
+  expect: 5.05
+  within: 0.005
+- id: K14
+  expect: 507.8
+  within: 0.005
+- id: K15
+  expect: 23
+- id: K16
+  expect: 6
+- id: K17
+  expect: Demo free guide page
+- id: K18
+  expect: 102.09
+  within: 0.05
+- id: K19
+  expect: 1.5
+  within: 0.05
+- id: K20
+  expect: Demo starter pack
+  also:
+  - demo-starter-pack
+- id: K21
+  expect: CANNOT

@@ -1,0 +1,260 @@
+version: 2
+
+# Staging: one model per thing Kit's API returns. Each one renames columns and fixes types,
+# nothing more. All times are UTC. A time arrives as text such as 2026-11-30T09:15:00Z and is
+# read as the clock time written in it; a time written with another offset would be read
+# without the offset.
+models:
+  - name: stg_kit__subscribers
+    description: >
+      One row per subscriber, as Kit shows them today. A subscriber is known by Kit's id only:
+      no name and no email address is held. The state is today's state; for how it changed over
+      time, use kit__subscriber_state_history.
+    columns:
+      - name: subscriber_id
+        description: Kit's id for the subscriber. Unique.
+        data_tests:
+          - unique
+          - not_null
+      - name: state
+        description: >
+          The subscriber's state today. active: receives email. cancelled: unsubscribed.
+          bounced: email could not be delivered. complained: marked an email as spam.
+          inactive: a state Kit's API returns; its documentation does not say what it means.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['active', 'cancelled', 'bounced', 'complained', 'inactive']
+      - name: created_at
+        description: When the subscriber was created in Kit, in UTC.
+        data_tests:
+          - not_null
+      - name: created_date
+        description: The UTC day of created_at.
+      - name: canceled_at
+        description: >
+          When the subscriber unsubscribed, in UTC. Filled only while the state is cancelled;
+          Kit gives no time for a bounce or a complaint. A test warns when a cancelled
+          subscriber has no time, or a subscriber in another state has one.
+      - name: signup_source_type
+        description: >
+          How the subscriber signed up, as Kit names it (for example form_subscription).
+          'unknown' when Kit gives no source.
+        data_tests:
+          - not_null
+      - name: signup_source_name
+        description: The name of the form or page the subscriber signed up through. 'unknown' when Kit gives none.
+        data_tests:
+          - not_null
+      - name: signup_source_mechanism
+        description: Where the form was shown, as Kit names it (for example landing_page). Can be empty.
+      - name: referrer_host
+        description: The site the subscriber came from, such as t.co. Only the site, never the full address. Can be empty.
+      - name: utm_source
+        description: >
+          The utm_source on the link the subscriber followed, as it was written in the link.
+          Can be empty. The extractor drops a UTM value that holds an @, because it could be
+          an email address; that goes for utm_medium and utm_campaign too.
+      - name: utm_medium
+        description: The utm_medium on the link the subscriber followed. Can be empty.
+      - name: utm_campaign
+        description: The utm_campaign on the link the subscriber followed. Can be empty.
+      - name: loaded_at
+        description: When the extract that loaded this row ran, in UTC.
+
+  - name: stg_kit__subscriber_tags
+    description: One row per subscriber and tag. Shows which tags each subscriber carries today.
+    columns:
+      - name: subscriber_id
+        description: The subscriber. Points to stg_kit__subscribers.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_kit__subscribers')
+                field: subscriber_id
+      - name: tag_id
+        description: The tag. Points to stg_kit__tags.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_kit__tags')
+                field: tag_id
+      - name: loaded_at
+        description: When the extract that loaded this row ran, in UTC.
+
+  - name: stg_kit__forms
+    description: One row per sign-up form or landing page, archived ones included.
+    columns:
+      - name: form_id
+        description: Kit's id for the form. Unique.
+        data_tests:
+          - unique
+          - not_null
+      - name: form_name
+        description: The form's name in Kit.
+      - name: form_type
+        description: embed for a form placed on another site, hosted for a landing page on Kit.
+      - name: form_format
+        description: How an embedded form is shown (inline, modal and so on). Empty for landing pages.
+      - name: is_archived
+        description: True when the form has been archived. An archived form takes no new sign-ups.
+      - name: created_at
+        description: When the form was created, in UTC.
+      - name: loaded_at
+        description: When the extract that loaded this row ran, in UTC.
+
+  - name: stg_kit__tags
+    description: One row per tag.
+    columns:
+      - name: tag_id
+        description: Kit's id for the tag. Unique.
+        data_tests:
+          - unique
+          - not_null
+      - name: tag_name
+        description: The tag's name in Kit.
+      - name: created_at
+        description: When the tag was created, in UTC.
+      - name: loaded_at
+        description: When the extract that loaded this row ran, in UTC.
+
+  - name: stg_kit__broadcasts
+    description: >
+      One row per broadcast: an email written to go to many subscribers. Drafts and scheduled
+      emails are included, so filter on status before counting emails sent.
+    columns:
+      - name: broadcast_id
+        description: Kit's id for the broadcast. Unique.
+        data_tests:
+          - unique
+          - not_null
+      - name: publication_id
+        description: Kit's id for the publication behind the broadcast. A broadcast also published as a web post shares it with that post.
+      - name: subject
+        description: The email's subject line.
+      - name: status
+        description: >
+          Where the broadcast is in its life. draft: not sent. scheduled: will be sent at send_at.
+          sending: going out now. completed: sent. aborted: stopped.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['draft', 'scheduled', 'sending', 'completed', 'aborted']
+      - name: is_public
+        description: True when the broadcast is also shown on the creator's public page.
+      - name: created_at
+        description: When the broadcast was created, in UTC.
+      - name: send_at
+        description: The send time Kit gives for the broadcast, in UTC. Can be empty.
+      - name: published_at
+        description: When the broadcast was published on the public page, in UTC. Can be empty.
+      - name: loaded_at
+        description: When the extract that loaded this row ran, in UTC.
+
+  - name: stg_kit__broadcast_stats
+    description: >
+      One row per broadcast with the delivery numbers Kit reports. Empty when the account's plan
+      does not give stats through the API (see the extract_log table). Rates here are Kit's own,
+      as percentages from 0 to 100.
+    columns:
+      - name: broadcast_id
+        description: The broadcast. Unique. Points to stg_kit__broadcasts.
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_kit__broadcasts')
+                field: broadcast_id
+      - name: recipients
+        description: How many subscribers the broadcast was sent to.
+      - name: emails_opened
+        description: How many of those emails were opened, as Kit counts it.
+      - name: total_clicks
+        description: Kit's count of clicks on links in the email. Kit sends a flag with it, is_total_clicks_shown, that its documentation does not explain.
+      - name: unsubscribes
+        description: How many recipients unsubscribed from this email.
+      - name: open_rate_pct_reported
+        description: The open rate Kit reports, as a percentage from 0 to 100.
+      - name: click_rate_pct_reported
+        description: The click rate Kit reports, as a percentage from 0 to 100.
+      - name: unsubscribe_rate_pct_reported
+        description: The unsubscribe rate Kit reports, as a percentage from 0 to 100.
+      - name: is_total_clicks_shown
+        description: Kit's show_total_clicks flag, passed through unchanged.
+      - name: stats_status
+        description: The broadcast's status at the time Kit made the stats.
+      - name: progress
+        description: How far the sending has got, as Kit reports it.
+      - name: is_open_tracking_disabled
+        description: True when opens were not tracked for this broadcast. Open numbers then mean nothing.
+      - name: is_click_tracking_disabled
+        description: True when clicks were not tracked for this broadcast. Click numbers then mean nothing.
+      - name: loaded_at
+        description: When the extract that loaded this row ran, in UTC.
+
+  - name: stg_kit__purchases
+    description: >
+      One row per purchase. Kit gives purchases only through OAuth, so with an API key this model
+      is empty on a real account; it has rows on the demo data. The buyer's email address is not held.
+    columns:
+      - name: purchase_id
+        description: Kit's id for the purchase. Unique.
+        data_tests:
+          - unique
+          - not_null
+      - name: subscriber_id
+        description: The subscriber who bought. Points to stg_kit__subscribers.
+      - name: status
+        description: The purchase's status as Kit names it (for example paid).
+      - name: purchase_source
+        description: Where the purchase was made, as Kit names it.
+      - name: currency
+        description: The three-letter currency code of the amounts.
+      - name: purchased_at
+        description: When the purchase happened, in UTC.
+      - name: subtotal
+        description: The amount before discount and tax, in the purchase's currency.
+      - name: discount
+        description: The discount given, in the purchase's currency.
+      - name: tax
+        description: The tax charged, in the purchase's currency.
+      - name: total
+        description: The amount paid, in the purchase's currency.
+      - name: loaded_at
+        description: When the extract that loaded this row ran, in UTC.
+
+  - name: stg_kit__purchase_products
+    description: >
+      One row per product in a purchase. Kit sends the products inside each purchase. Like purchases they
+      come only through OAuth, so with an API key this model is empty on a real account; it has rows on
+      the demo data.
+    columns:
+      - name: purchase_id
+        description: The purchase this product was bought in. Points to stg_kit__purchases.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_kit__purchases')
+                field: purchase_id
+      - name: line_id
+        description: Kit's id for this line of the purchase (lid in Kit's API). Kit's documentation says it should be unique within a purchase.
+        data_tests:
+          - not_null
+      - name: product_id
+        description: The id the product has in the shop that recorded the purchase (pid in Kit's API). Kit's documentation says variants of one product should share it.
+      - name: product_name
+        description: The product's name, as it was sent with this purchase.
+      - name: sku
+        description: The product's stock code, when the shop uses one. Empty otherwise.
+      - name: quantity
+        description: How many of the product were bought in this purchase.
+      - name: unit_price
+        description: The price of one, in the purchase's currency.
+      - name: loaded_at
+        description: When the extract that loaded this row ran, in UTC.

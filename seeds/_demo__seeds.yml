@@ -1,0 +1,77 @@
+version: 2
+
+# Demo data. Every row is made up by scripts/make_demo_data.py; no Kit account was read.
+# The files have the same columns as the raw tables the extractor loads. Times are kept as
+# text, the way Kit sends them, so the staging models treat demo and real data alike.
+seeds:
+  - name: demo_subscribers
+    description: Made-up subscribers. Demo data only.
+    config:
+      column_types:
+        created_at: varchar
+        canceled_at: varchar
+        source_type: varchar
+        source_name: varchar
+        source_mechanism: varchar
+        source_mechanism_id: bigint
+        referrer_host: varchar
+        utm_source: varchar
+        utm_medium: varchar
+        utm_campaign: varchar
+        _loaded_at: timestamp
+  - name: demo_subscriber_tags
+    description: Made-up links between subscribers and tags. Demo data only.
+    config:
+      column_types:
+        _loaded_at: timestamp
+  - name: demo_forms
+    description: Made-up sign-up forms. Demo data only.
+    config:
+      column_types:
+        format: varchar
+        created_at: varchar
+        _loaded_at: timestamp
+  - name: demo_tags
+    description: Made-up tags. Demo data only.
+    config:
+      column_types:
+        created_at: varchar
+        _loaded_at: timestamp
+  - name: demo_broadcasts
+    description: Made-up broadcasts. Demo data only.
+    config:
+      column_types:
+        created_at: varchar
+        send_at: varchar
+        published_at: varchar
+        _loaded_at: timestamp
+  - name: demo_broadcast_stats
+    description: Made-up delivery numbers for the demo broadcasts. Demo data only.
+    config:
+      column_types:
+        open_rate: double
+        click_rate: double
+        unsubscribe_rate: double
+        progress: double
+        _loaded_at: timestamp
+  - name: demo_purchases
+    description: Made-up purchases. Demo data only.
+    config:
+      column_types:
+        transaction_time: varchar
+        subtotal: double
+        discount: double
+        tax: double
+        total: double
+        _loaded_at: timestamp
+  - name: demo_purchase_products
+    description: Made-up products inside the demo purchases, one row per product in a purchase. Demo data only.
+    config:
+      column_types:
+        lid: varchar
+        pid: varchar
+        name: varchar
+        sku: varchar
+        unit_price: double
+        quantity: bigint
+        _loaded_at: timestamp

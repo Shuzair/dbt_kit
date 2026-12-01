@@ -1,0 +1,17 @@
+# Secrets: the Kit API key lives in .env and is never committed.
+.env
+.env.*
+
+# Local data pulled from a Kit account
+data/
+*.duckdb
+*.duckdb.wal
+
+# dbt and Python build output
+target/
+dbt_packages/
+logs/
+.venv/
+__pycache__/
+# dbt writes this beside profiles.yml: a random id for its usage statistics
+.user.yml

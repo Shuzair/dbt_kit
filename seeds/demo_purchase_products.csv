@@ -1,0 +1,30 @@
+purchase_id,lid,pid,name,sku,unit_price,quantity,_loaded_at
+401,demo-line-401-1,demo-workbook,Demo workbook,,19.0,1,2026-10-31 06:00:00
+402,demo-line-402-1,demo-starter-pack,Demo starter pack,,9.0,1,2026-10-31 06:00:00
+403,demo-line-403-1,demo-course,Demo course,,49.0,1,2026-10-31 06:00:00
+404,demo-line-404-1,demo-course,Demo course,,49.0,1,2026-10-31 06:00:00
+405,demo-line-405-1,demo-starter-pack,Demo starter pack,,9.0,1,2026-10-31 06:00:00
+406,demo-line-406-1,demo-starter-pack,Demo starter pack,,9.0,1,2026-10-31 06:00:00
+407,demo-line-407-1,demo-starter-pack,Demo starter pack,,9.0,1,2026-10-31 06:00:00
+408,demo-line-408-1,demo-starter-pack,Demo starter pack,,9.0,1,2026-10-31 06:00:00
+409,demo-line-409-1,demo-course,Demo course,,49.0,1,2026-10-31 06:00:00
+410,demo-line-410-1,demo-starter-pack,Demo starter pack,,9.0,1,2026-10-31 06:00:00
+411,demo-line-411-1,demo-starter-pack,Demo starter pack,,9.0,1,2026-10-31 06:00:00
+412,demo-line-412-1,demo-starter-pack,Demo starter pack,,9.0,1,2026-10-31 06:00:00
+413,demo-line-413-1,demo-starter-pack,Demo starter pack,,9.0,1,2026-10-31 06:00:00
+414,demo-line-414-1,demo-workbook,Demo workbook,,19.0,1,2026-10-31 06:00:00
+415,demo-line-415-1,demo-starter-pack,Demo starter pack,,9.0,1,2026-10-31 06:00:00
+416,demo-line-416-1,demo-workbook,Demo workbook,,19.0,1,2026-10-31 06:00:00
+417,demo-line-417-1,demo-workbook,Demo workbook,,19.0,1,2026-10-31 06:00:00
+418,demo-line-418-1,demo-starter-pack,Demo starter pack,,9.0,1,2026-10-31 06:00:00
+419,demo-line-419-1,demo-starter-pack,Demo starter pack,,9.0,1,2026-10-31 06:00:00
+420,demo-line-420-1,demo-starter-pack,Demo starter pack,,9.0,1,2026-10-31 06:00:00
+421,demo-line-421-1,demo-course,Demo course,,49.0,1,2026-10-31 06:00:00
+422,demo-line-422-1,demo-course,Demo course,,49.0,1,2026-10-31 06:00:00
+423,demo-line-423-1,demo-workbook,Demo workbook,,19.0,1,2026-10-31 06:00:00
+424,demo-line-424-1,demo-starter-pack,Demo starter pack,,9.0,1,2026-10-31 06:00:00
+425,demo-line-425-1,demo-starter-pack,Demo starter pack,,9.0,1,2026-10-31 06:00:00
+426,demo-line-426-1,demo-starter-pack,Demo starter pack,,9.0,1,2026-10-31 06:00:00
+427,demo-line-427-1,demo-workbook,Demo workbook,,19.0,1,2026-10-31 06:00:00
+428,demo-line-428-1,demo-starter-pack,Demo starter pack,,9.0,1,2026-10-31 06:00:00
+429,demo-line-429-1,demo-starter-pack,Demo starter pack,,9.0,1,2026-10-31 06:00:00

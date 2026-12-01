@@ -1,0 +1,29 @@
+version: 2
+
+# Kit's API shows each subscriber's state today and nothing about yesterday.
+# This snapshot is how the history is kept. Each time `dbt build` runs it compares every
+# subscriber's state with the last one it saw. When the state has changed, it closes the old
+# row (sets dbt_valid_to) and adds a new one. A subscriber who is gone from Kit altogether
+# has their last row closed.
+#
+# A change is dated with the time of the extract that first showed it (loaded_at), not with
+# the time it really happened: with one extract a day, a change is dated to within a day.
+# A change that is undone before the next extract is not seen at all.
+# A subscriber who is gone has no row in the extract and so no loaded_at: dbt closes their
+# last row with the time it ran, in UTC.
+# History starts on the day of the first run.
+#
+# Because a subscriber missing from a load has their history closed, the extractor refuses to
+# load a subscriber list under half as long as the last one (extract/kit_extract.py).
+snapshots:
+  - name: snap_kit__subscribers
+    relation: ref('stg_kit__subscribers')
+    description: >
+      One row per subscriber per period in one state. Built by comparing each run with the one
+      before, because Kit's API does not give history. Read it through kit__subscriber_state_history.
+    config:
+      unique_key: subscriber_id
+      strategy: check
+      check_cols: ['state']        # a new row is added only when the state changes
+      updated_at: loaded_at        # ...and it is dated with the time of the extract
+      hard_deletes: invalidate     # a subscriber gone from Kit has their last row closed

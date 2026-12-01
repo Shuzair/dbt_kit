@@ -1,0 +1,261 @@
+version: 2
+
+# Marts: the tables to ask questions of. Each description says what one row is, and each
+# measure says exactly how it is counted, so a person or an AI agent can use them unaided.
+# All days and times are UTC. Kit's own dashboard uses the account's time zone, so a
+# sign-up close to midnight can fall on a different day there.
+models:
+  - name: kit__subscriber_growth
+    description: >
+      Subscriber growth by sign-up source. One row per UTC day and sign-up source on which at
+      least one subscriber signed up or unsubscribed; a day on which nothing happened for a
+      source has no row. Sum the measures over any set of rows: they add up across days and
+      across sources. Bounces and complaints are not losses here, because Kit gives no date for
+      them; their dates are in kit__subscriber_state_history.
+    columns:
+      - name: date_day
+        description: The UTC day.
+        data_tests:
+          - not_null
+      - name: signup_source_type
+        description: How the subscribers signed up, as Kit names it (for example form_subscription). 'unknown' when Kit gives no source.
+        data_tests:
+          - not_null
+      - name: signup_source_name
+        description: The name of the form or page they signed up through. 'unknown' when Kit gives none.
+        data_tests:
+          - not_null
+      - name: new_subscribers
+        description: >
+          Subscribers created on this day through this source. Every subscriber in the account
+          counts exactly once, whatever their state is today, so the sum over the whole table is
+          the number of subscribers the account has ever had and still holds a record of.
+        data_tests:
+          - not_null
+      - name: cancelled_subscribers
+        description: >
+          Subscribers who unsubscribed on this day, counted under the source they signed up
+          through. Only subscribers whose state is cancelled today are counted: someone who
+          unsubscribed and came back is not.
+        data_tests:
+          - not_null
+      - name: net_growth
+        description: new_subscribers minus cancelled_subscribers. Negative on a day with more unsubscribes than sign-ups.
+        data_tests:
+          - not_null
+
+  - name: kit__email_performance
+    description: >
+      Email performance. One row per broadcast that was sent or is being sent (status completed
+      or sending). Drafts, scheduled and aborted broadcasts are left out. When has_stats is
+      false, Kit gave no numbers for the broadcast and every measure is empty: that is missing
+      data, not zero. To average a rate over several emails, divide the summed counts
+      (for example sum(emails_opened) / sum(recipients)); do not average the rates.
+    columns:
+      - name: broadcast_id
+        description: Kit's id for the broadcast. Unique.
+        data_tests:
+          - unique
+          - not_null
+      - name: subject
+        description: The email's subject line.
+      - name: status
+        description: completed when the email has gone out, sending while it is going out.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['completed', 'sending']
+      - name: sent_at
+        description: The send time Kit gives for the broadcast, in UTC. Can be empty.
+      - name: sent_date
+        description: The UTC day of sent_at.
+      - name: has_stats
+        description: True when Kit gave delivery numbers for this broadcast.
+        data_tests:
+          - not_null
+      - name: recipients
+        description: How many subscribers the email was sent to.
+      - name: emails_opened
+        description: How many of those emails were opened, as Kit counts it.
+      - name: total_clicks
+        description: >
+          Kit's count of clicks on links in the email, as one number for the whole email. One person
+          clicking twice counts twice. Which link was clicked is not held in this table.
+      - name: unsubscribes
+        description: How many recipients unsubscribed from this email.
+      - name: open_rate
+        description: >
+          emails_opened divided by recipients, as a fraction from 0 to 1. Empty when recipients
+          is 0 or when opens were not tracked for this email.
+      - name: unsubscribe_rate
+        description: unsubscribes divided by recipients, as a fraction from 0 to 1. Empty when recipients is 0.
+      - name: open_rate_pct_reported
+        description: The open rate Kit reports, as a percentage from 0 to 100. Kept beside open_rate so the two can be compared.
+      - name: click_rate_pct_reported
+        description: >
+          The click rate Kit reports, as a percentage from 0 to 100. The stats Kit gives for a
+          broadcast do not include the number of people who clicked, so this is the only click
+          rate in this table.
+      - name: unsubscribe_rate_pct_reported
+        description: The unsubscribe rate Kit reports, as a percentage from 0 to 100.
+      - name: is_open_tracking_disabled
+        description: True when opens were not tracked for this email.
+      - name: is_click_tracking_disabled
+        description: True when clicks were not tracked for this email.
+
+  - name: kit__sales
+    description: >
+      Sales. One row per purchase, with the sign-up source of the subscriber who bought.
+      Revenue is sum(total) over the rows where is_paid is true, and it must be summed per
+      currency: amounts in different currencies are never added together. Kit gives purchases
+      only through OAuth, so with an API key this table is empty on a real account; it has rows
+      on the demo data. The column list follows Kit's documentation and has not been run
+      against real purchases. What was bought is in kit__products_sold, which has one row per
+      product in a purchase.
+    columns:
+      - name: purchase_id
+        description: Kit's id for the purchase. Unique.
+        data_tests:
+          - unique
+          - not_null
+      - name: subscriber_id
+        description: The subscriber who bought. Points to stg_kit__subscribers.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_kit__subscribers')
+                field: subscriber_id
+              config:
+                severity: warn
+      - name: purchased_at
+        description: When the purchase happened, in UTC.
+      - name: purchased_date
+        description: The UTC day of purchased_at.
+      - name: status
+        description: The purchase's status as Kit names it. The only value Kit's documentation shows is paid.
+      - name: is_paid
+        description: True when status is paid. Count revenue only from these rows.
+      - name: currency
+        description: The three-letter currency code of the amounts in this row.
+      - name: subtotal
+        description: The price before discount and tax, in the purchase's currency.
+      - name: discount
+        description: The discount given, in the purchase's currency. 0 when there was none.
+      - name: tax
+        description: The tax charged, in the purchase's currency.
+      - name: total
+        description: What the buyer paid, in the purchase's currency. Expected to be subtotal minus discount plus tax; a test warns when it is not.
+      - name: purchase_number
+        description: The purchase's place among this subscriber's purchases in time order. 1 is their first. Empty when the purchase has no subscriber.
+      - name: is_first_purchase
+        description: True when this is the subscriber's first purchase. Count these rows to count buyers who bought for the first time.
+      - name: signup_source_type
+        description: How the buyer signed up as a subscriber, as Kit names it. 'unknown' when Kit gives no source.
+        data_tests:
+          - not_null
+      - name: signup_source_name
+        description: The name of the form or page the buyer signed up through. 'unknown' when Kit gives none.
+        data_tests:
+          - not_null
+      - name: subscribed_at
+        description: When the buyer was created as a subscriber, in UTC.
+      - name: days_from_signup_to_purchase
+        description: Whole days from the day the buyer subscribed to the day of this purchase. 0 when both fall on the same UTC day.
+
+  - name: kit__products_sold
+    description: >
+      Products sold. One row per product in a purchase: a purchase of two different products
+      has two rows here and one row in kit__sales. Use it for which products sell and how
+      many. Units sold is sum(quantity) over the rows where is_paid is true, and the product
+      that "sold the most" is the one with the most units. list_amount is quantity times
+      unit_price, what the row is worth at the product's price. It is not revenue: Kit gives
+      the discount and the tax for a whole purchase, not for each product, and this table
+      does not split them between products. Revenue is sum(total) in kit__sales. Count per
+      product by product_id, and sum amounts per currency. Like kit__sales, this table is
+      empty on a real account read with an API key and has rows on the demo data, where every
+      purchase holds one product. The column list follows Kit's documentation and has not
+      been run against real purchases.
+    columns:
+      - name: purchase_id
+        description: Kit's id for the purchase. Points to kit__sales. Not unique here, because a purchase has one row per product.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('kit__sales')
+                field: purchase_id
+      - name: line_id
+        description: Kit's id for this line of the purchase (lid in Kit's API). Unique within a purchase.
+      - name: product_id
+        description: The id the product has in the shop that recorded the purchase (pid in Kit's API). Kit's documentation says variants of one product should share it. Group by this to count per product.
+        data_tests:
+          - not_null
+      - name: product_name
+        description: The product's name, as it was sent with this purchase.
+      - name: sku
+        description: The product's stock code, when the shop uses one. Empty otherwise.
+      - name: quantity
+        description: How many of the product were bought in this purchase. Sum it to count units sold.
+        data_tests:
+          - not_null
+      - name: unit_price
+        description: The price of one, in the purchase's currency.
+        data_tests:
+          - not_null
+      - name: list_amount
+        description: >
+          quantity times unit_price: what this row is worth at the product's price, in the purchase's
+          currency. The purchase's discount and tax are not in it. Over the products of one purchase it is
+          expected to add up to the purchase's subtotal; a test warns when it does not.
+      - name: purchased_at
+        description: When the purchase happened, in UTC.
+      - name: purchased_date
+        description: The UTC day of purchased_at.
+      - name: is_paid
+        description: True when the purchase's status is paid. Count units and amounts only from these rows.
+      - name: currency
+        description: The three-letter currency code of the amounts in this row.
+      - name: subscriber_id
+        description: The subscriber who bought.
+      - name: signup_source_type
+        description: How the buyer signed up as a subscriber, as Kit names it. 'unknown' when Kit gives no source.
+      - name: signup_source_name
+        description: The name of the form or page the buyer signed up through. 'unknown' when Kit gives none.
+
+  - name: kit__subscriber_state_history
+    description: >
+      Subscriber state history. One row per subscriber per period in one state. Kit's API shows
+      only today's state, so this is built by comparing each daily extract with the one before.
+      Three limits follow. History starts on the day of the first run. valid_from and valid_to
+      are the times of the extracts that first showed a change, so with one extract a day a
+      change is dated to within a day. Two changes between two extracts are seen as one. A
+      subscriber removed from Kit altogether has no current row. To count subscribers in a
+      state at the end of a day, take the rows where valid_from is before the midnight that
+      ends the day, and valid_to is empty or at or after that midnight. For 30 September that
+      is valid_from < 1 October 00:00 and (valid_to is empty or valid_to >= 1 October 00:00).
+      It gives the state in the last extract taken on that day. A date written on its own
+      means the midnight that starts the day, so comparing with 30 September itself gives the
+      state in the extract of 29 September.
+    columns:
+      - name: subscriber_id
+        description: Kit's id for the subscriber.
+        data_tests:
+          - not_null
+      - name: state
+        description: The state the subscriber was in during this period (active, cancelled, bounced, complained or inactive).
+        data_tests:
+          - not_null
+      - name: signup_source_type
+        description: How the subscriber signed up, as Kit names it. 'unknown' when Kit gives no source.
+      - name: signup_source_name
+        description: The name of the form or page the subscriber signed up through. 'unknown' when Kit gives none.
+      - name: valid_from
+        description: The time of the extract that first showed this state, in UTC. For a subscriber who was already there at the very first run, this is that run's extract time, not the time they signed up.
+        data_tests:
+          - not_null
+      - name: valid_to
+        description: The time of the extract that first showed the next state, in UTC. Empty while this is the subscriber's current state.
+      - name: is_current
+        description: True for the row that holds the subscriber's state as of the latest run.
+        data_tests:
+          - not_null

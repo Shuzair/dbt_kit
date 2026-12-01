@@ -1,0 +1,12 @@
+broadcast_id,recipients,emails_opened,total_clicks,unsubscribes,open_rate,click_rate,unsubscribe_rate,show_total_clicks,status,progress,open_tracking_disabled,click_tracking_disabled,_loaded_at
+301,1085,400,54,4,36.87,3.41,0.37,true,completed,100.0,false,false,2026-10-31 06:00:00
+302,1132,530,65,7,46.82,4.51,0.62,true,completed,100.0,false,false,2026-10-31 06:00:00
+303,1189,543,54,5,45.67,3.36,0.42,true,completed,100.0,false,false,2026-10-31 06:00:00
+304,1249,543,73,8,43.47,4.88,0.64,true,completed,100.0,false,false,2026-10-31 06:00:00
+305,1304,553,72,8,42.41,4.6,0.61,true,completed,100.0,false,false,2026-10-31 06:00:00
+306,1443,652,87,8,45.18,4.44,0.55,true,completed,100.0,false,false,2026-10-31 06:00:00
+307,1505,702,119,6,46.64,5.05,0.4,true,completed,100.0,false,false,2026-10-31 06:00:00
+308,1575,704,85,9,44.7,4.44,0.57,true,completed,100.0,false,false,2026-10-31 06:00:00
+309,1636,699,80,5,42.73,3.18,0.31,true,completed,100.0,false,false,2026-10-31 06:00:00
+310,0,0,0,0,0.0,0.0,0.0,false,draft,0.0,false,false,2026-10-31 06:00:00
+311,0,0,0,0,0.0,0.0,0.0,false,scheduled,0.0,false,false,2026-10-31 06:00:00

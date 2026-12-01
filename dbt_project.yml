@@ -1,0 +1,27 @@
+name: 'dbt_kit'
+version: '0.1.0'
+config-version: 2
+
+profile: 'dbt_kit'
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+snapshot-paths: ["snapshots"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+models:
+  dbt_kit:
+    staging:
+      +materialized: view     # staging only renames and fixes types, so a view is enough
+    marts:
+      +materialized: table
+
+seeds:
+  dbt_kit:
+    # The seeds are the demo data. They are built only for the demo target, so made-up
+    # rows can never end up in the database that holds a real account.
+    +enabled: "{{ (target.name == 'demo') | as_bool }}"

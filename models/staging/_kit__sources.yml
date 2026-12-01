@@ -1,0 +1,44 @@
+version: 2
+
+# The raw tables extract/kit_extract.py loads from Kit's API v4.
+# Each run replaces them, so they always show the account as it was at the last run.
+sources:
+  - name: kit
+    schema: raw
+    description: >
+      One Kit account, as Kit's API v4 showed it at the last extract. Names, email addresses,
+      locations and custom fields are dropped by the extractor and never reach these tables.
+    config:
+      loaded_at_field: _loaded_at
+    tables:
+      - name: extract_log
+        description: >
+          One row per question asked of Kit in the latest extract: the endpoint, the HTTP status,
+          the number of rows read and a note when Kit refused. Look here first when a table is empty.
+        config:
+          # The extract is meant to run every day. `dbt source freshness --target live` warns
+          # when the last one is more than 36 hours old. `dbt build` does not check this.
+          freshness:
+            warn_after: {count: 36, period: hour}
+      - name: subscribers
+        description: One row per subscriber in any state, with where they signed up.
+      - name: subscriber_tags
+        description: One row per subscriber and tag.
+      - name: forms
+        description: One row per sign-up form or landing page, archived ones included.
+      - name: tags
+        description: One row per tag.
+      - name: broadcasts
+        description: One row per broadcast (an email sent to many subscribers), drafts included.
+      - name: broadcast_stats
+        description: >
+          One row per broadcast with Kit's delivery numbers. Empty when the account's plan
+          does not give stats through the API.
+      - name: purchases
+        description: >
+          One row per purchase. Kit gives purchases only through OAuth, so with an API key
+          this table is empty.
+      - name: purchase_products
+        description: >
+          One row per product in a purchase. Kit sends the products inside each purchase, so
+          with an API key this table is empty too.

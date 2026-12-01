@@ -1,0 +1,58 @@
+{"at": "2026-11-30 17:09:25", "kind": "sql", "sql": "show tables", "rows": 4}
+{"at": "2026-11-30 17:09:28", "kind": "sql", "sql": "describe kit__email_performance", "rows": 17}
+{"at": "2026-11-30 17:09:29", "kind": "sql", "sql": "select * from kit__email_performance limit 4", "rows": 4}
+{"at": "2026-11-30 17:09:29", "kind": "sql", "sql": "select count(*) from kit__email_performance", "rows": 1}
+{"at": "2026-11-30 17:09:30", "kind": "sql", "sql": "describe kit__sales", "rows": 17}
+{"at": "2026-11-30 17:09:30", "kind": "sql", "sql": "select * from kit__sales limit 4", "rows": 4}
+{"at": "2026-11-30 17:09:30", "kind": "sql", "sql": "select count(*) from kit__sales", "rows": 1}
+{"at": "2026-11-30 17:09:31", "kind": "sql", "sql": "describe kit__subscriber_growth", "rows": 6}
+{"at": "2026-11-30 17:09:31", "kind": "sql", "sql": "select * from kit__subscriber_growth limit 4", "rows": 4}
+{"at": "2026-11-30 17:09:32", "kind": "sql", "sql": "select count(*) from kit__subscriber_growth", "rows": 1}
+{"at": "2026-11-30 17:09:32", "kind": "sql", "sql": "describe kit__subscriber_state_history", "rows": 7}
+{"at": "2026-11-30 17:09:32", "kind": "sql", "sql": "select * from kit__subscriber_state_history limit 4", "rows": 4}
+{"at": "2026-11-30 17:09:33", "kind": "sql", "sql": "select count(*) from kit__subscriber_state_history", "rows": 1}
+{"at": "2026-11-30 17:09:37", "kind": "sql", "sql": "select state,is_current,count(*),count(distinct subscriber_id),min(valid_from),max(valid_from),min(valid_to),max(valid_to) from kit__subscriber_state_history group by all order by 1,2", "rows": 7}
+{"at": "2026-11-30 17:09:38", "kind": "sql", "sql": "select count(distinct subscriber_id) from kit__subscriber_state_history", "rows": 1}
+{"at": "2026-11-30 17:09:38", "kind": "sql", "sql": "select * from kit__subscriber_state_history where subscriber_id in (1001,1034,1061) order by 1,5", "rows": 3}
+{"at": "2026-11-30 17:09:39", "kind": "sql", "sql": "select sum(new_subscribers),sum(cancelled_subscribers),min(date_day),max(date_day) from kit__subscriber_growth", "rows": 1}
+{"at": "2026-11-30 17:09:39", "kind": "sql", "sql": "select signup_source_name,sum(new_subscribers),sum(cancelled_subscribers) from kit__subscriber_growth group by 1", "rows": 4}
+{"at": "2026-11-30 17:09:46", "kind": "sql", "sql": "select sum(new_subscribers),sum(cancelled_subscribers) from kit__subscriber_growth where date_day between '2026-10-01' and '2026-10-31'", "rows": 1}
+{"at": "2026-11-30 17:09:47", "kind": "sql", "sql": "select sum(new_subscribers),sum(cancelled_subscribers),sum(net_growth) from kit__subscriber_growth where date_day between '2026-10-12' and '2026-10-18'", "rows": 1}
+{"at": "2026-11-30 17:09:47", "kind": "sql", "sql": "select sum(new_subscribers)-sum(cancelled_subscribers) from kit__subscriber_growth where date_day <= '2026-09-30'", "rows": 1}
+{"at": "2026-11-30 17:09:48", "kind": "sql", "sql": "select count(distinct subscriber_id) from kit__subscriber_state_history where valid_from < '2026-10-01' and state='active' and (valid_to is null or valid_to>='2026-10-01')", "rows": 1}
+{"at": "2026-11-30 17:09:48", "kind": "sql", "sql": "select state,count(*),min(valid_from),max(valid_from) from kit__subscriber_state_history where valid_from>='2026-10-01' group by 1", "rows": 5}
+{"at": "2026-11-30 17:09:48", "kind": "sql", "sql": "select state,date_trunc('month',valid_from),count(*) from kit__subscriber_state_history where state in ('bounced','cancelled','complained') group by all order by 1,2", "rows": 6}
+{"at": "2026-11-30 17:09:49", "kind": "sql", "sql": "select max(new_subscribers),date_day from (select date_day,sum(new_subscribers) new_subscribers from kit__subscriber_growth group by 1) group by 2 order by 1 desc limit 3", "rows": 3}
+{"at": "2026-11-30 17:10:02", "kind": "sql", "sql": "select subscriber_id,state,valid_from,valid_to,is_current from kit__subscriber_state_history where subscriber_id in (select subscriber_id from kit__subscriber_state_history group by 1 having count(*)>1) order by 1,5 limit 40", "rows": 40}
+{"at": "2026-11-30 17:10:02", "kind": "sql", "sql": "select count(*) from kit__subscriber_state_history where state='cancelled' and valid_from='2026-10-01 06:00:00'", "rows": 1}
+{"at": "2026-11-30 17:10:03", "kind": "sql", "sql": "select date_day,sum(cancelled_subscribers) from kit__subscriber_growth where date_day>='2026-09-29' and date_day<='2026-10-02' group by 1 order by 1", "rows": 4}
+{"at": "2026-11-30 17:10:11", "kind": "sql", "sql": "select signup_source_name,count(distinct subscriber_id),count(distinct case when state='cancelled' then subscriber_id end) from kit__subscriber_state_history group by 1", "rows": 4}
+{"at": "2026-11-30 17:10:11", "kind": "sql", "sql": "select * from kit__email_performance order by 1", "rows": 9}
+{"at": "2026-11-30 17:10:11", "kind": "sql", "sql": "select sum(emails_opened),sum(recipients),sum(emails_opened)*100.0/sum(recipients), sum(total_clicks)*100.0/sum(recipients) from kit__email_performance where status='completed'", "rows": 1}
+{"at": "2026-11-30 17:10:12", "kind": "sql", "sql": "select * from kit__sales order by 1", "rows": 29}
+{"at": "2026-11-30 17:10:19", "kind": "sql", "sql": "select status,is_paid,count(*),sum(total),count(distinct subscriber_id), sum(case when is_first_purchase then 0 else 1 end), sum(case when purchase_number>1 then 1 else 0 end) from kit__sales group by all", "rows": 1}
+{"at": "2026-11-30 17:10:20", "kind": "sql", "sql": "select signup_source_name,sum(total) from kit__sales group by 1 order by 2 desc", "rows": 4}
+{"at": "2026-11-30 17:10:20", "kind": "sql", "sql": "select avg(days_from_signup_to_purchase) from kit__sales where is_first_purchase", "rows": 1}
+{"at": "2026-11-30 17:10:20", "kind": "sql", "sql": "select avg(datediff('second',subscribed_at,purchased_at)/86400.0) from kit__sales where is_first_purchase", "rows": 1}
+{"at": "2026-11-30 17:10:21", "kind": "sql", "sql": "select count(distinct subscriber_id) from kit__sales where subscribed_at>='2026-09-01'", "rows": 1}
+{"at": "2026-11-30 17:10:21", "kind": "sql", "sql": "select sum(new_subscribers) from kit__subscriber_growth where date_day>='2026-09-01'", "rows": 1}
+{"at": "2026-11-30 17:10:30", "kind": "answer", "id": "K01", "value": "1866", "note": "distinct subscribers in state history = sum of new_subscribers in growth"}
+{"at": "2026-11-30 17:10:30", "kind": "answer", "id": "K02", "value": "1666", "note": "subscribers whose current state is active (excludes cancelled, bounced, complained, inactive)"}
+{"at": "2026-11-30 17:10:30", "kind": "answer", "id": "K03", "value": "398", "note": "sum of new_subscribers in growth table for Oct 2026"}
+{"at": "2026-11-30 17:10:31", "kind": "answer", "id": "K04", "value": "Demo newsletter page", "note": "807 sign-ups, most of any source"}
+{"at": "2026-11-30 17:10:31", "kind": "answer", "id": "K05", "value": "28", "note": "cancelled_subscribers in growth for Oct 2026 (state history shows 29 cancelled rows with Oct valid_from, one is a first-seen Oct 1 row); took cancelled = unsubscribed"}
+{"at": "2026-11-30 17:10:31", "kind": "answer", "id": "K06", "value": "71", "note": "net_growth sum 12-18 Oct 2026 (77 new, 6 cancelled)"}
+{"at": "2026-11-30 17:10:32", "kind": "answer", "id": "K07", "value": "8.3", "note": "67 cancelled of 807 signups via Demo newsletter page; unsubscribed = cancelled state"}
+{"at": "2026-11-30 17:10:32", "kind": "answer", "id": "K08", "value": "1302", "note": "active at end of Sep from state history (weekly snapshots, active rows valid on 1 Oct 2026); a flow-based estimate would differ slightly"}
+{"at": "2026-11-30 17:10:32", "kind": "answer", "id": "K09", "value": "5", "note": "state history bounced rows with valid_from in Oct 2026"}
+{"at": "2026-11-30 17:10:33", "kind": "answer", "id": "K10", "value": "47", "note": "max daily sum new_subscribers (2 Oct 2026)"}
+{"at": "2026-11-30 17:10:33", "kind": "answer", "id": "K11", "value": "Demo issue 2", "note": "open rate 46.82 vs issue 7 46.64"}
+{"at": "2026-11-30 17:10:33", "kind": "answer", "id": "K12", "value": "43.95", "note": "total opened 5326 / total recipients 12118 over 9 sent emails"}
+{"at": "2026-11-30 17:10:34", "kind": "answer", "id": "K13", "value": "5.05", "note": "click_rate_pct_reported for Demo issue 7; total_clicks/recipients would give 7.91 but reported rate (likely unique clickers) used"}
+{"at": "2026-11-30 17:10:34", "kind": "answer", "id": "K14", "value": "507.80", "note": "sum of total (after discount, USD), all 29 purchases paid"}
+{"at": "2026-11-30 17:10:34", "kind": "answer", "id": "K15", "value": "23", "note": "distinct subscriber_id in sales"}
+{"at": "2026-11-30 17:10:34", "kind": "answer", "id": "K16", "value": "6", "note": "purchases with purchase_number>1"}
+{"at": "2026-11-30 17:10:35", "kind": "answer", "id": "K17", "value": "Demo free guide page", "note": "highest summed total, 207.00 (unknown source 122.20 is excluded as not a named page)"}
+{"at": "2026-11-30 17:10:35", "kind": "answer", "id": "K18", "value": "102.1", "note": "average days_from_signup_to_purchase on first purchases (23 buyers)"}
+{"at": "2026-11-30 17:10:35", "kind": "answer", "id": "K19", "value": "1.5", "note": "10 buyers who subscribed since 1 Sep / 666 new subscribers since 1 Sep"}
+{"at": "2026-11-30 17:10:36", "kind": "answer", "id": "K20", "value": "CANNOT", "note": "no product or item column in any table; sales has only price amounts"}
